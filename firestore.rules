@@ -1,0 +1,257 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidColorKey(val) {
+      return val is string && val in ['INDIGO', 'EMERALD', 'CORAL', 'AMBER', 'CYAN', 'VIOLET', 'ROSE'];
+    }
+
+    function isValidIconKey(val) {
+      return val is string && val in ['BOOK', 'GAVEL', 'TRANSLATE', 'SCIENCE', 'GLOBE', 'HISTORY', 'LIGHTBULB'];
+    }
+
+    function isValidSourceKind(val) {
+      return val is string && val in ['NOTE', 'VIDEO', 'PDF_LINK', 'ARTICLE'];
+    }
+
+    function isValidMastery(val) {
+      return val is string && val in ['NEW', 'LEARNING', 'HARD', 'MASTERED'];
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.starterSeeded is bool &&
+        (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 100)) &&
+        (!('fontScale' in data) || data.fontScale == null || ((data.fontScale is number) && data.fontScale >= 0.7 && data.fontScale <= 2.0)) &&
+        (!('preferSerifBengali' in data) || data.preferSerifBengali == null || data.preferSerifBengali is bool) &&
+        (!('streakCount' in data) || data.streakCount == null || (data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 100000)) &&
+        (!('dailyGoal' in data) || data.dailyGoal == null || (data.dailyGoal is int && data.dailyGoal >= 1 && data.dailyGoal <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubject(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('subtitle' in data) || data.subtitle == null || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 12 &&
+        isValidColorKey(data.colorKey) &&
+        isValidIconKey(data.iconKey) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTopic(data) {
+      return isValidId(data.subjectId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 32 &&
+        (!('summary' in data) || data.summary == null || (data.summary is string && data.summary.size() <= 600)) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSlide(data) {
+      return isValidId(data.subjectId) &&
+        isValidId(data.topicId) &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 32 &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 8000 &&
+        (!('highlight' in data) || data.highlight == null || (data.highlight is string && data.highlight.size() <= 1000)) &&
+        isValidColorKey(data.colorKey) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTable(data) {
+      return isValidId(data.subjectId) &&
+        isValidId(data.topicId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 600)) &&
+        data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 10 &&
+        (data.columns[0] is string) &&
+        data.rows is list && data.rows.size() <= 200 &&
+        (data.rows.size() == 0 || data.rows[0] is map) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSource(data) {
+      return isValidId(data.subjectId) &&
+        isValidId(data.topicId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        isValidSourceKind(data.kind) &&
+        (!('url' in data) || data.url == null || (data.url is string && data.url.size() <= 1000)) &&
+        (!('noteText' in data) || data.noteText == null || (data.noteText is string && data.noteText.size() <= 10000)) &&
+        (!('duration' in data) || data.duration == null || (data.duration is string && data.duration.size() <= 32)) &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data) {
+      return isValidId(data.subjectId) &&
+        isValidId(data.topicId) &&
+        data.front is string && data.front.size() >= 1 && data.front.size() <= 1000 &&
+        data.back is string && data.back.size() >= 1 && data.back.size() <= 2000 &&
+        (!('hint' in data) || data.hint == null || (data.hint is string && data.hint.size() <= 500)) &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40 &&
+        isValidColorKey(data.colorKey) &&
+        isValidMastery(data.mastery) &&
+        data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000000 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 1000000 &&
+        data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 1000000 &&
+        (!('lastReviewedAt' in data) || data.lastReviewedAt == null || isValidTimestamp(data.lastReviewedAt)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile Document ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'starterSeeded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'starterSeeded', 'fontScale', 'preferSerifBengali', 'streakCount', 'dailyGoal', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'starterSeeded', 'fontScale', 'preferSerifBengali', 'streakCount', 'dailyGoal', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subjects Subcollection ---
+      match /subjects/{subjectId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(subjectId);
+
+        allow create: if isOwner(userId) && isValidId(subjectId) &&
+          incoming().keys().hasAll(['title', 'code', 'colorKey', 'iconKey', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'subtitle', 'code', 'colorKey', 'iconKey', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          isValidSubject(incoming());
+
+        allow update: if isOwner(userId) && isValidId(subjectId) &&
+          isValidSubject(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'code', 'colorKey', 'iconKey', 'orderIndex', 'updatedAt']);
+      }
+
+      // --- Topics Subcollection ---
+      match /topics/{topicId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(topicId);
+
+        allow create: if isOwner(userId) && isValidId(topicId) &&
+          incoming().keys().hasAll(['subjectId', 'title', 'badge', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'title', 'badge', 'summary', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          isValidTopic(incoming());
+
+        allow update: if isOwner(userId) && isValidId(topicId) &&
+          isValidTopic(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'title', 'badge', 'summary', 'orderIndex', 'updatedAt']);
+      }
+
+      // --- Ordered Lecture Slides Subcollection ---
+      match /slides/{slideId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(slideId);
+
+        allow create: if isOwner(userId) && isValidId(slideId) &&
+          incoming().keys().hasAll(['subjectId', 'topicId', 'badge', 'orderIndex', 'title', 'body', 'colorKey', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'topicId', 'badge', 'orderIndex', 'title', 'body', 'highlight', 'colorKey', 'createdAt', 'updatedAt']) &&
+          isValidSlide(incoming());
+
+        allow update: if isOwner(userId) && isValidId(slideId) &&
+          isValidSlide(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'topicId', 'badge', 'orderIndex', 'title', 'body', 'highlight', 'colorKey', 'updatedAt']);
+      }
+
+      // --- Structured Study Tables Subcollection ---
+      match /tables/{tableId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(tableId);
+
+        allow create: if isOwner(userId) && isValidId(tableId) &&
+          incoming().keys().hasAll(['subjectId', 'topicId', 'title', 'columns', 'rows', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'topicId', 'title', 'description', 'columns', 'rows', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          isValidTable(incoming());
+
+        allow update: if isOwner(userId) && isValidId(tableId) &&
+          isValidTable(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'topicId', 'title', 'description', 'columns', 'rows', 'orderIndex', 'updatedAt']);
+      }
+
+      // --- Study Sources (Notes, Video Links, PDFs, Articles) ---
+      match /sources/{sourceId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(sourceId);
+
+        allow create: if isOwner(userId) && isValidId(sourceId) &&
+          incoming().keys().hasAll(['subjectId', 'topicId', 'title', 'kind', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'topicId', 'title', 'kind', 'url', 'noteText', 'duration', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          isValidSource(incoming());
+
+        allow update: if isOwner(userId) && isValidId(sourceId) &&
+          isValidSource(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'topicId', 'title', 'kind', 'url', 'noteText', 'duration', 'orderIndex', 'updatedAt']);
+      }
+
+      // --- Flashcards Subcollection ---
+      match /flashcards/{cardId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(cardId);
+
+        allow create: if isOwner(userId) && isValidId(cardId) &&
+          incoming().keys().hasAll(['subjectId', 'topicId', 'front', 'back', 'badge', 'colorKey', 'mastery', 'reviewCount', 'correctCount', 'streakCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'topicId', 'front', 'back', 'hint', 'badge', 'colorKey', 'mastery', 'reviewCount', 'correctCount', 'streakCount', 'lastReviewedAt', 'createdAt', 'updatedAt']) &&
+          isValidFlashcard(incoming());
+
+        allow update: if isOwner(userId) && isValidId(cardId) &&
+          isValidFlashcard(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'topicId', 'front', 'back', 'hint', 'badge', 'colorKey', 'mastery', 'reviewCount', 'correctCount', 'streakCount', 'lastReviewedAt', 'updatedAt']);
+      }
+    }
+  }
+}

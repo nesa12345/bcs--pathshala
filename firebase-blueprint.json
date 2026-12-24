@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences, starter seeding flag, and study streak metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name shown in profile." },
+        "starterSeeded": { "type": "boolean", "description": "Whether the starter BCS syllabus pack has been created." },
+        "fontScale": { "type": "number", "description": "Preferred reading font scale multiplier (0.8 - 1.8)." },
+        "preferSerifBengali": { "type": "boolean", "description": "Use Noto Serif Bengali for literature and tables." },
+        "streakCount": { "type": "integer", "description": "Consecutive active study days or card review streak." },
+        "dailyGoal": { "type": "integer", "description": "Target flashcards to review daily." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "starterSeeded", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Top-level study subject container (e.g., Bangla Literature, Constitution, English).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Primary subject title." },
+        "subtitle": { "type": "string", "description": "Secondary subtitle or English/Bengali label." },
+        "code": { "type": "string", "description": "Short subject badge code (e.g., BAN, CON, ENG)." },
+        "colorKey": { "type": "string", "enum": ["INDIGO", "EMERALD", "CORAL", "AMBER", "CYAN", "VIOLET", "ROSE"] },
+        "iconKey": { "type": "string", "enum": ["BOOK", "GAVEL", "TRANSLATE", "SCIENCE", "GLOBE", "HISTORY", "LIGHTBULB"] },
+        "orderIndex": { "type": "integer", "description": "Serial sort order index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["title", "code", "colorKey", "iconKey", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "Topic": {
+      "title": "Topic",
+      "description": "Individual topic within a subject holding slides, tables, sources, and flashcards.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "description": "Parent subject document ID." },
+        "title": { "type": "string", "description": "Topic title." },
+        "badge": { "type": "string", "description": "Short serial badge label (e.g., TOPIC 01)." },
+        "summary": { "type": "string", "description": "Brief overview of the topic." },
+        "orderIndex": { "type": "integer", "description": "Serial ordering index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["subjectId", "title", "badge", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "StudySlide": {
+      "title": "StudySlide",
+      "description": "Serially ordered lecture slide with text badge, body text, and key takeaway highlight.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "badge": { "type": "string", "description": "Text-based serial badge (e.g., SLIDE 01, LEC-02)." },
+        "orderIndex": { "type": "integer" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "highlight": { "type": "string" },
+        "colorKey": { "type": "string", "enum": ["INDIGO", "EMERALD", "CORAL", "AMBER", "CYAN", "VIOLET", "ROSE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "topicId", "badge", "orderIndex", "title", "body", "colorKey", "createdAt", "updatedAt"]
+    },
+    "StudyTable": {
+      "title": "StudyTable",
+      "description": "Structured table (e.g., Rabindranath Tagore's literature works) with native columns and row maps.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "columns": { "type": "array", "description": "Bounded list of up to 10 column header strings." },
+        "rows": { "type": "array", "description": "Bounded list of up to 200 row maps, each containing a cells string list." },
+        "orderIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "topicId", "title", "columns", "rows", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "StudySource": {
+      "title": "StudySource",
+      "description": "Study note, video link, PDF reference, or web article attached to a topic.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "title": { "type": "string" },
+        "kind": { "type": "string", "enum": ["NOTE", "VIDEO", "PDF_LINK", "ARTICLE"] },
+        "url": { "type": "string" },
+        "noteText": { "type": "string" },
+        "duration": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "topicId", "title", "kind", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Colorful recall flashcard linked to a subject and topic with lightweight spaced-repetition metrics.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "topicId": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "hint": { "type": "string" },
+        "badge": { "type": "string" },
+        "colorKey": { "type": "string", "enum": ["INDIGO", "EMERALD", "CORAL", "AMBER", "CYAN", "VIOLET", "ROSE"] },
+        "mastery": { "type": "string", "enum": ["NEW", "LEARNING", "HARD", "MASTERED"] },
+        "reviewCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "streakCount": { "type": "integer" },
+        "lastReviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "topicId", "front", "back", "badge", "colorKey", "mastery", "reviewCount", "correctCount", "streakCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and study settings."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Owner-isolated study subjects."
+    },
+    "/users/{userId}/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/Topic" },
+      "description": "Owner-isolated topics belonging to subjects."
+    },
+    "/users/{userId}/slides/{slideId}": {
+      "schema": { "$ref": "#/entities/StudySlide" },
+      "description": "Owner-isolated ordered lecture slides."
+    },
+    "/users/{userId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/StudyTable" },
+      "description": "Owner-isolated structured study tables."
+    },
+    "/users/{userId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/StudySource" },
+      "description": "Owner-isolated notes, video links, and resource references."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Owner-isolated colorful recall flashcards."
+    }
+  }
+}

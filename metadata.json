@@ -1,0 +1,6 @@
+{
+  "name": "BCS Pathshala",
+  "description": "A digital BCS study workspace with ordered lecture slides, resizable literature tables, video links, live cloud editing, and colorful recall flashcards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
